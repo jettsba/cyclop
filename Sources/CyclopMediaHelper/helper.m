@@ -53,6 +53,7 @@ static MRArtworkCopyDataFn sArtworkCopyData;
 static int sOwnerPID;
 static dispatch_queue_t sQueue;
 static NSString *sArtworkID;
+static NSString *sTrackKey;
 
 /// The app the user picked in the source list, by bundle id; nil leaves the
 /// choice to the system, as before there was a list.
@@ -171,8 +172,8 @@ static void refreshCommands(void) {
 }
 
 /// The record as it goes out on the wire, from whichever player is shown.
-/// Artwork is only included when the track changed — it is the bulk of the
-/// payload and never changes mid-track.
+/// Artwork is only included when it or the track changed — it is the bulk of
+/// the payload.
 ///
 /// `elapsed` goes out with the moment it was taken. The daemon does not keep
 /// that field running: it is a reading from the last change of state, and a
@@ -201,11 +202,17 @@ static NSMutableDictionary *payload(NSDictionary *info, BOOL playing, NSData *ar
 
     NSString *artworkID = textValue(info[@"kMRMediaRemoteNowPlayingInfoArtworkIdentifier"]);
     if (artworkID.length == 0) artworkID = title;
+    // The app drops its cover whenever this key changes, so the next track
+    // needs one sent again even if it is the same picture.
+    NSString *trackKey = [NSString stringWithFormat:@"%@|%@|%@", title, out[@"artist"], out[@"album"]];
+    if (![trackKey isEqualToString:sTrackKey]) {
+        sTrackKey = trackKey;
+        sArtworkID = nil;
+    }
     if (artwork.length > 0 && ![artworkID isEqualToString:sArtworkID]) {
         out[@"artwork"] = [artwork base64EncodedStringWithOptions:0];
         sArtworkID = artworkID;
     }
-    if (title.length == 0) sArtworkID = nil;
 
     // Left out entirely until an answer has arrived: absent is not the
     // same as empty, and "unknown" must not read as "accepts nothing"
