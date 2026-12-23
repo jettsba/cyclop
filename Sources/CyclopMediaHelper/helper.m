@@ -369,6 +369,15 @@ static void survey(NSArray *clients) {
                 if ([source[@"playing"] boolValue]) { chosen = source; break; }
             }
         }
+        // The system may settle on a web view's helper although the app has an
+        // entry of its own. Only that one carries the real title and cover, the
+        // helper's is the page's name and the site's icon.
+        if (!chosen && owner && ![owner[@"client"] isEqualToString:owner[@"bundle"]]) {
+            for (NSDictionary *source in found) {
+                if ([source[@"client"] isEqualToString:owner[@"bundle"]] &&
+                    ([source[@"playing"] boolValue] || ![owner[@"playing"] boolValue])) { chosen = source; break; }
+            }
+        }
         // The picked app is shown through its own path only when it is not
         // the system's player already: the system's path is the one that
         // has always taken commands.
