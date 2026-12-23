@@ -16,8 +16,8 @@ on:
 
 jobs:
   build:
-    # macOS 15 — минимум приложения: Translation.framework младше не бывает.
-    runs-on: macos-15
+    # Минимум приложения — macOS 15, его задаёт цель сборки, а не раннер.
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
 
